@@ -1,161 +1,1499 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gerência de Gastos | Controle Mensal & Guia Antidívidas</title>
-  <link rel="stylesheet" href="style.css" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            money: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Variáveis e ajustes refinados de estilo */
+    :root {
+      --bg-light: #f2f7f4;
+      --card-border-light: #e2ece7;
+      --bg-dark: #04130f;
+      --surface-dark: #082019;
+      --border-dark: #11382c;
+    }
+
+    body {
+      background-color: var(--bg-light);
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    html.dark body {
+      background-color: var(--bg-dark);
+      color: #ecfdf5;
+    }
+
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+
+    /* Superfícies de cartões adaptáveis */
+    .fintech-card {
+      background-color: #ffffff;
+      border: 1px solid var(--card-border-light);
+      box-shadow: 0 4px 20px -2px rgba(6, 78, 59, 0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    html.dark .fintech-card {
+      background-color: var(--surface-dark);
+      border-color: var(--border-dark);
+      box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Gradiente da Carteira Digital */
+    .wallet-hero {
+      background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #10b981 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wallet-hero::before {
+      content: "";
+      position: absolute;
+      top: -40%;
+      right: -10%;
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.28) 0%, rgba(16, 185, 129, 0) 70%);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .wallet-hero::after {
+      content: "";
+      position: absolute;
+      bottom: -45%;
+      left: -5%;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(2, 44, 34, 0.35) 0%, rgba(2, 44, 34, 0) 70%);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    /* Modo privacidade (borra valores em R$) */
+    .privacy-blur .sensitive-value {
+      filter: blur(8px);
+      user-select: none;
+      transition: filter 0.2s ease;
+    }
+    .sensitive-value {
+      transition: filter 0.2s ease;
+    }
+
+    /* Animação de entrada das visões */
+    .view-section {
+      animation: fadeSlideUp 0.28s ease-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(5, 150, 105, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(5, 150, 105, 0.45);
+    }
+
+    /* Toast */
+    .toast-enter {
+      animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
 </head>
-<body>
-  <header class="topbar">
-    <div class="container topbar-content">
-      <div>
-        <h1>Gerência de Gastos <span class="badge">Guia Web</span></h1>
-        <p class="subtitle">Controle mensal inteligente contra a armadilha das pequenas parcelas</p>
+<body class="text-slate-800 dark:text-emerald-50 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ==================== SIDEBAR DESKTOP ==================== -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white dark:bg-[#061a14] border-r border-[#e2ece7] dark:border-[#11382c] z-30">
+    <!-- Logo -->
+    <div class="p-6 flex items-center gap-3 border-b border-[#e2ece7] dark:border-[#11382c]">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-money-900 to-money-500 flex items-center justify-center text-white shadow-lg shadow-money-600/25">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
       </div>
-      <div class="topbar-actions">
-        <button id="btn-demo" class="btn btn-outline" type="button">Carregar Exemplo</button>
-        <button id="btn-clear" class="btn btn-ghost" type="button">Limpar Tudo</button>
+      <div>
+        <h1 class="font-display font-extrabold text-lg leading-tight text-money-950 dark:text-white tracking-tight">Gerência de Gastos</h1>
+        <span class="text-xs font-medium text-money-600 dark:text-money-400">Controle & Guia Antidívidas</span>
       </div>
     </div>
-  </header>
 
-  <main class="container">
-    <!-- Painel de Resumo Financeiro -->
-    <section class="summary-grid" aria-label="Resumo financeiro do mês">
-      <article class="card metric-card">
-        <span class="metric-label">Entradas no Mês</span>
-        <strong id="val-income" class="metric-value text-green">R$ 0,00</strong>
-        <small class="metric-hint">Salário, freelas e renda extra</small>
-      </article>
+    <!-- Botão Primário + Novo Lançamento -->
+    <div class="p-5">
+      <button onclick="openTransactionModal()" class="w-full py-3.5 px-4 rounded-2xl bg-money-600 hover:bg-money-700 active:scale-[0.98] text-white font-semibold shadow-lg shadow-money-600/25 flex items-center justify-center gap-2 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        Novo Lançamento
+      </button>
+    </div>
 
-      <article class="card metric-card">
-        <span class="metric-label">Gastos do Mês (À vista + Parcelas)</span>
-        <strong id="val-expenses" class="metric-value text-red">R$ 0,00</strong>
-        <small id="hint-expenses" class="metric-hint">R$ 0,00 à vista | R$ 0,00 em parcelas</small>
-      </article>
+    <!-- Navegação Desktop -->
+    <nav class="flex-1 px-4 space-y-1.5" aria-label="Menu Principal">
+      <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-desktop-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+        Visão Geral
+      </button>
 
-      <article class="card metric-card">
-        <span class="metric-label">O que Não Gastei (Saldo Livre)</span>
-        <strong id="val-balance" class="metric-value">R$ 0,00</strong>
-        <small class="metric-hint">Disponível para fechar o mês no azul</small>
-      </article>
+      <button data-nav="statement" onclick="switchView('statement')" class="nav-desktop-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+        </svg>
+        Lançamentos & Extrato
+      </button>
 
-      <article class="card metric-card highlight-card">
-        <span class="metric-label">Previsão de Economia no Mês</span>
-        <strong id="val-savings" class="metric-value text-blue">R$ 0,00</strong>
-        <small id="hint-savings" class="metric-hint">Taxa de economia: 0% da renda</small>
-      </article>
-    </section>
+      <button data-nav="analytics" onclick="switchView('analytics')" class="nav-desktop-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
+        </svg>
+        Análises & Projeções
+      </button>
 
-    <!-- Termômetro "Cabe no Mês?" -->
-    <section class="card thermometer-card">
-      <div class="thermometer-header">
-        <div>
-          <h2>Termômetro do Parcelamento ("Cabe no Bolso?")</h2>
-          <p id="installment-alert-text" class="muted">
-            Adicione suas entradas e despesas para analisar o peso das parcelas no seu orçamento.
-          </p>
-        </div>
-        <div class="debt-total-box">
-          <span>Dívida Total Parcelada (Acumulada):</span>
-          <strong id="val-total-debt">R$ 0,00</strong>
-        </div>
+      <button data-nav="guide" onclick="switchView('guide')" class="nav-desktop-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        Guia Antidívidas
+      </button>
+    </nav>
+
+    <!-- Dica fixa no rodapé da sidebar -->
+    <div class="p-4 m-4 rounded-2xl bg-money-50 dark:bg-money-950/60 border border-money-200/70 dark:border-money-800/60">
+      <div class="flex items-center gap-2 text-money-800 dark:text-money-300 font-semibold text-xs mb-1">
+        <svg class="w-4 h-4 text-money-600 dark:text-money-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+        </svg>
+        Regra de Ouro
       </div>
-      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-        <div id="installment-bar" class="progress-fill" style="width: 0%;"></div>
-      </div>
-      <div class="thermometer-footer">
-        <span id="installment-percent">0% da renda comprometida só com parcelas</span>
-        <span>Limite saudável recomendado: até 30%</span>
-      </div>
-    </section>
+      <p class="text-xs text-money-900/80 dark:text-emerald-100/70 leading-relaxed">
+        Mantenha suas parcelas abaixo de <strong>30% da renda</strong> para fugir do efeito bola de neve.
+      </p>
+    </div>
+  </aside>
 
-    <!-- Área Principal Integrada -->
-    <section class="workspace-grid">
-      <!-- Coluna Esquerda: Novo Lançamento + Simulador -->
-      <div class="left-column">
-        <article class="card">
-          <h2>Novo Lançamento</h2>
-          <form id="transaction-form" class="form-stack">
-            <div class="form-group">
-              <label for="desc">Descrição</label>
-              <input type="text" id="desc" placeholder="Ex.: Salário, Mercado, Celular 10x..." required />
-            </div>
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-24 lg:pb-10">
 
-            <div class="form-row">
-              <div class="form-group">
-                <label for="amount">Valor Total (R$)</label>
-                <input type="number" id="amount" step="0.01" min="0.01" placeholder="0,00" required />
-              </div>
-
-              <div class="form-group">
-                <label for="type">Modalidade</label>
-                <select id="type">
-                  <option value="avista">Gasto à Vista (Pix/Débito)</option>
-                  <option value="parcelado">Compra Parcelada (Cartão)</option>
-                  <option value="entrada">Entrada / Receita</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group" id="installments-group" style="display: none;">
-                <label for="installments">Nº de Parcelas</label>
-                <input type="number" id="installments" min="2" max="48" value="2" />
-              </div>
-
-              <div class="form-group">
-                <label for="category">Categoria</label>
-                <select id="category">
-                  <option value="Essenciais">Moradia & Contas</option>
-                  <option value="Alimentação">Alimentação</option>
-                  <option value="Transporte">Transporte</option>
-                  <option value="Consumo">Compras & Lazer</option>
-                  <option value="Educação">Estudos & Cursos</option>
-                  <option value="Renda">Salário / Renda Extra</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Simulador Instantâneo antes de confirmar -->
-            <div id="live-simulator" class="simulator-box">
-              Preencha o valor acima para simular o impacto no seu mês antes de lançar.
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-block">Registrar no Controle</button>
-          </form>
-        </article>
-
-        <!-- Guia de Bolso Interativo -->
-        <article class="card guide-card">
-          <h2>Guia de Bolso: Educação Financeira</h2>
-          <div class="guide-tabs" role="tablist">
-            <button class="tab-btn active" data-tab="parcelas" type="button">Armadilha das Parcelas</button>
-            <button class="tab-btn" data-tab="regra" type="button">Método 50-30-20</button>
-            <button class="tab-btn" data-tab="dividas" type="button">Sair do Vermelho</button>
+    <!-- Topbar Responsiva -->
+    <header class="sticky top-0 z-20 backdrop-blur-md bg-[#f2f7f4]/85 dark:bg-[#04130f]/85 border-b border-[#e2ece7] dark:border-[#11382c]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Mobile Logo / Desktop Título da Aba -->
+        <div class="flex items-center gap-2.5">
+          <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-money-900 to-money-500 flex items-center justify-center text-white shadow-md">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
           </div>
-          <div id="guide-content" class="guide-body"></div>
-        </article>
-      </div>
-
-      <!-- Coluna Direita: Extrato do Mês -->
-      <article class="card statement-card">
-        <div class="statement-header">
-          <h2>Movimentações do Mês</h2>
-          <select id="filter-type" aria-label="Filtrar movimentações">
-            <option value="todos">Todas</option>
-            <option value="entrada">Apenas Entradas</option>
-            <option value="avista">Gastos à Vista</option>
-            <option value="parcelado">Compras Parceladas</option>
-          </select>
+          <div>
+            <h2 id="header-title" class="font-display font-bold text-base sm:text-lg text-money-950 dark:text-white leading-tight">Visão Geral</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-emerald-200/60 hidden sm:block">Controle mensal inteligente contra a armadilha das parcelas</p>
+          </div>
         </div>
 
-        <ul id="transaction-list" class="transaction-list"></ul>
-      </article>
-    </section>
-  </main>
+        <!-- Ações do Cabeçalho -->
+        <div class="flex items-center gap-2">
+          <button onclick="loadDemoData()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-money-100/80 hover:bg-money-200/80 dark:bg-money-900/60 dark:hover:bg-money-800/80 text-money-800 dark:text-money-300 transition flex items-center gap-1.5" title="Carregar exemplo realista">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+            <span class="hidden sm:inline">Carregar Exemplo</span>
+            <span class="sm:hidden">Exemplo</span>
+          </button>
 
-  <script src="script.js"></script>
+          <!-- Botão Privacidade (Olho) -->
+          <button id="btn-privacy" onclick="togglePrivacy()" class="p-2.5 rounded-xl bg-white dark:bg-[#082019] border border-[#e2ece7] dark:border-[#11382c] text-slate-600 dark:text-emerald-200 hover:text-money-600 dark:hover:text-money-400 transition" title="Ocultar ou mostrar valores">
+            <svg id="icon-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <svg id="icon-eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+            </svg>
+          </button>
+
+          <!-- Botão Tema Claro/Escuro -->
+          <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white dark:bg-[#082019] border border-[#e2ece7] dark:border-[#11382c] text-slate-600 dark:text-emerald-200 hover:text-money-600 dark:hover:text-money-400 transition" title="Alternar tema Claro/Escuro">
+            <svg id="icon-moon" class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Container das Visões -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- ==================== VISÃO 1: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="view-section space-y-6">
+
+        <!-- Hero Card Carteira Digital -->
+        <div class="wallet-hero rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-money-900/15">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <div class="flex items-center gap-2 text-money-100 text-xs sm:text-sm font-medium mb-1.5">
+                <span class="w-2 h-2 rounded-full bg-money-300 animate-pulse"></span>
+                O que Não Gastei (Saldo Livre no Mês)
+              </div>
+              <div id="hero-balance" class="sensitive-value font-display font-extrabold text-3xl sm:text-5xl tracking-tight mb-2">
+                R$ 0,00
+              </div>
+              <p id="hero-status-msg" class="text-xs sm:text-sm text-money-100/90">
+                Adicione sua renda e despesas para acompanhar sua saúde financeira.
+              </p>
+            </div>
+
+            <!-- Meta de Economia Editável -->
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:min-w-[280px]">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-medium text-money-100">Meta de Economia Mensal</span>
+                <button onclick="openGoalModal()" class="text-xs font-semibold text-white bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg transition">
+                  Editar
+                </button>
+              </div>
+              <div class="flex items-baseline justify-between mb-2">
+                <strong id="hero-goal-value" class="sensitive-value font-display text-lg">R$ 500,00</strong>
+                <span id="hero-goal-percent" class="text-xs font-bold text-money-200">0% atingido</span>
+              </div>
+              <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden">
+                <div id="hero-goal-bar" class="h-full bg-money-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid de 4 Métricas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Entradas -->
+          <article class="fintech-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-emerald-200/60">Entradas no Mês</span>
+              <div class="w-9 h-9 rounded-xl bg-money-100 dark:bg-money-900/60 text-money-600 dark:text-money-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19.5v-15m0 0l-6.75 6.75M12 4.5l6.75 6.75" />
+                </svg>
+              </div>
+            </div>
+            <div id="metric-income" class="sensitive-value font-display font-bold text-2xl text-money-600 dark:text-money-400">R$ 0,00</div>
+            <p class="text-xs text-slate-500 dark:text-emerald-200/60 mt-1">Salário, freelas e renda extra</p>
+          </article>
+
+          <!-- Gastos do Mês -->
+          <article class="fintech-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-emerald-200/60">Gastos do Mês</span>
+              <div class="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m0 0l6.75-6.75M12 19.5l-6.75-6.75" />
+                </svg>
+              </div>
+            </div>
+            <div id="metric-expenses" class="sensitive-value font-display font-bold text-2xl text-red-600 dark:text-red-400">R$ 0,00</div>
+            <p id="metric-expenses-detail" class="sensitive-value text-xs text-slate-500 dark:text-emerald-200/60 mt-1">R$ 0,00 à vista • R$ 0,00 parcelas</p>
+          </article>
+
+          <!-- Previsão de Economia -->
+          <article class="fintech-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-emerald-200/60">Previsão Economia</span>
+              <div class="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
+                </svg>
+              </div>
+            </div>
+            <div id="metric-savings" class="sensitive-value font-display font-bold text-2xl text-teal-700 dark:text-teal-300">R$ 0,00</div>
+            <p id="metric-savings-rate" class="text-xs text-slate-500 dark:text-emerald-200/60 mt-1">0% da renda economizada</p>
+          </article>
+
+          <!-- Dívida Total Parcelada -->
+          <article class="fintech-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-emerald-200/60">Dívida Parcelada</span>
+              <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+                </svg>
+              </div>
+            </div>
+            <div id="metric-debt" class="sensitive-value font-display font-bold text-2xl text-amber-600 dark:text-amber-400">R$ 0,00</div>
+            <p class="text-xs text-slate-500 dark:text-emerald-200/60 mt-1">Total acumulado em compras parceladas</p>
+          </article>
+        </div>
+
+        <!-- Termômetro do Parcelamento ("Cabe no Bolso?") -->
+        <article class="fintech-card rounded-3xl p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-display font-bold text-base sm:text-lg text-money-950 dark:text-white">Termômetro do Parcelamento ("Cabe no Bolso?")</h3>
+                <span id="thermo-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-money-100 text-money-700 dark:bg-money-900/70 dark:text-money-300">Saudável</span>
+              </div>
+              <p id="thermo-diagnosis" class="text-xs sm:text-sm text-slate-500 dark:text-emerald-200/70 mt-1">
+                Cadastre suas entradas e despesas para analisar o peso real das parcelas no seu mês.
+              </p>
+            </div>
+            <div class="text-left sm:text-right">
+              <span class="text-xs text-slate-500 dark:text-emerald-200/60 block">Comprometido com parcelas</span>
+              <strong id="thermo-percent" class="font-display font-extrabold text-2xl text-money-600 dark:text-money-400">0%</strong>
+            </div>
+          </div>
+
+          <!-- Barra com marcadores de 30% e 50% -->
+          <div class="relative w-full h-4 bg-slate-200/80 dark:bg-emerald-950 rounded-full overflow-hidden">
+            <div id="thermo-bar" class="h-full bg-money-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            <!-- Linha de referência 30% -->
+            <div class="absolute top-0 bottom-0 left-[30%] w-0.5 bg-white/80 dark:bg-black/40" title="Limite saudável: 30%"></div>
+            <!-- Linha de referência 50% -->
+            <div class="absolute top-0 bottom-0 left-[50%] w-0.5 bg-white/80 dark:bg-black/40" title="Zona crítica: 50%"></div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-medium text-slate-500 dark:text-emerald-200/60 mt-2">
+            <span>0% Livre</span>
+            <span class="text-money-700 dark:text-money-400">30% Limite Saudável</span>
+            <span class="text-amber-600 dark:text-amber-400">50% Alerta</span>
+            <span class="text-red-600 dark:text-red-400">100% Crítico</span>
+          </div>
+        </article>
+
+        <!-- Resumo Visual Rápido: Mini Gráfico + Últimos Lançamentos -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Mini Distribuição por Categoria -->
+          <article class="fintech-card rounded-3xl p-6 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display font-bold text-base text-money-950 dark:text-white">Gastos por Categoria</h3>
+              <button onclick="switchView('analytics')" class="text-xs font-semibold text-money-600 dark:text-money-400 hover:underline">Ver análises →</button>
+            </div>
+            <div id="dashboard-donut-container" class="flex flex-col sm:flex-row items-center gap-6 my-auto">
+              <!-- Preenchido via JS -->
+            </div>
+          </article>
+
+          <!-- Últimos Lançamentos -->
+          <article class="fintech-card rounded-3xl p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display font-bold text-base text-money-950 dark:text-white">Últimos Lançamentos</h3>
+              <button onclick="switchView('statement')" class="text-xs font-semibold text-money-600 dark:text-money-400 hover:underline">Ver extrato completo →</button>
+            </div>
+            <ul id="dashboard-recent-list" class="space-y-2.5 flex-1">
+              <!-- Preenchido via JS -->
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== VISÃO 2: EXTRATO INTELIGENTE ==================== -->
+      <section id="view-statement" class="view-section hidden space-y-5">
+        <div class="fintech-card rounded-3xl p-5 sm:p-6">
+          <!-- Barra de Filtros e Ações -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+            <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input id="search-input" type="text" placeholder="Buscar descrição..." oninput="renderStatement()" class="w-full pl-10 pr-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+              </div>
+
+              <select id="filter-type" onchange="renderStatement()" class="px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500">
+                <option value="todos">Todas as Modalidades</option>
+                <option value="entrada">Entradas / Receitas</option>
+                <option value="avista">Gastos à Vista</option>
+                <option value="parcelado">Compras Parceladas</option>
+              </select>
+
+              <select id="filter-category" onchange="renderStatement()" class="px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500">
+                <option value="todas">Todas as Categorias</option>
+                <option value="Moradia & Contas">Moradia & Contas</option>
+                <option value="Alimentação">Alimentação</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Compras & Lazer">Compras & Lazer</option>
+                <option value="Estudos & Cursos">Estudos & Cursos</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Salário / Renda Extra">Salário / Renda Extra</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="exportCSV()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-money-600 hover:bg-money-700 text-white transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Exportar CSV
+              </button>
+
+              <button onclick="openClearConfirmModal()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200/70 dark:border-red-900/50 transition">
+                Limpar Tudo
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista Completa -->
+          <ul id="statement-list" class="space-y-3">
+            <!-- Preenchido via JS -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== VISÃO 3: ANÁLISES & PROJEÇÕES ==================== -->
+      <section id="view-analytics" class="view-section hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Donut Chart Completo -->
+          <article class="fintech-card rounded-3xl p-6">
+            <h3 class="font-display font-bold text-base sm:text-lg text-money-950 dark:text-white mb-1">Distribuição de Gastos por Categoria</h3>
+            <p class="text-xs text-slate-500 dark:text-emerald-200/60 mb-5">Considera gastos à vista + parcela mensal de cada categoria.</p>
+            <div id="analytics-donut-container" class="flex flex-col sm:flex-row items-center gap-6">
+              <!-- Preenchido via JS -->
+            </div>
+          </article>
+
+          <!-- Projeção de Parcelas 6 Meses -->
+          <article class="fintech-card rounded-3xl p-6">
+            <h3 class="font-display font-bold text-base sm:text-lg text-money-950 dark:text-white mb-1">Projeção de Parcelas (Próximos 6 Meses)</h3>
+            <p class="text-xs text-slate-500 dark:text-emerald-200/60 mb-5">Visualize quanto da sua renda já nasce comprometida nos próximos meses.</p>
+            <div id="projection-bars" class="space-y-3.5">
+              <!-- Preenchido via JS -->
+            </div>
+          </article>
+        </div>
+
+        <!-- Comparativo Método 50-30-20 -->
+        <article class="fintech-card rounded-3xl p-6">
+          <div class="mb-5">
+            <h3 class="font-display font-bold text-base sm:text-lg text-money-950 dark:text-white">Comparativo: Método 50-30-20 (Real vs. Ideal)</h3>
+            <p class="text-xs text-slate-500 dark:text-emerald-200/60 mt-1">
+              Classificação automática baseada nas suas categorias: Essenciais (Moradia, Alimentação, Transporte, Saúde), Estilo de Vida (Compras, Lazer, Estudos) e Economia (Saldo Livre).
+            </p>
+          </div>
+          <div id="rule-503020-container" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Preenchido via JS -->
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== VISÃO 4: GUIA ANTIDÍVIDAS ==================== -->
+      <section id="view-guide" class="view-section hidden space-y-6">
+        <!-- Mini-ferramenta: Semáforo da Compra -->
+        <article class="fintech-card rounded-3xl p-6 border-2 border-money-500/30">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-money-100 dark:bg-money-900/60 text-money-600 dark:text-money-400 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base sm:text-lg text-money-950 dark:text-white">Semáforo da Compra — Devo Parcelar?</h3>
+              <p class="text-xs text-slate-500 dark:text-emerald-200/60">Cruza sua compra desejada com sua renda e parcelas já cadastradas no app.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Valor Total (R$)</label>
+              <input id="sem-amount" type="number" min="1" step="0.01" placeholder="Ex.: 1200" oninput="evaluateTrafficLight()" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Parcelas (x)</label>
+              <input id="sem-installments" type="number" min="2" max="48" value="6" oninput="evaluateTrafficLight()" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">É essencial / urgente?</label>
+              <select id="sem-essential" onchange="evaluateTrafficLight()" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500">
+                <option value="sim">Sim, preciso agora</option>
+                <option value="nao" selected>Não, é um desejo</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Tem reserva de emergência?</label>
+              <select id="sem-reserve" onchange="evaluateTrafficLight()" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500">
+                <option value="sim">Sim, tenho reserva</option>
+                <option value="nao" selected>Ainda não tenho</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="sem-result" class="rounded-2xl p-4 bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] text-sm text-slate-600 dark:text-emerald-200/80">
+            Preencha o valor da compra desejada acima para receber um veredito instantâneo.
+          </div>
+        </article>
+
+        <!-- Abas Educativas do Guia de Bolso -->
+        <article class="fintech-card rounded-3xl p-6">
+          <div class="flex flex-wrap gap-2 mb-5">
+            <button onclick="switchGuideTab('parcelas')" data-guide-tab="parcelas" class="guide-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition">A Armadilha do "Cabe na Parcela"</button>
+            <button onclick="switchGuideTab('regra')" data-guide-tab="regra" class="guide-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition">Método 50-30-20 na Prática</button>
+            <button onclick="switchGuideTab('dividas')" data-guide-tab="dividas" class="guide-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition">Bola de Neve para Sair do Vermelho</button>
+          </div>
+          <div id="guide-tab-content" class="space-y-4 text-sm leading-relaxed text-slate-700 dark:text-emerald-100/85">
+            <!-- Preenchido via JS -->
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== BARRA INFERIOR MOBILE ==================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-[#061a14]/95 backdrop-blur-md border-t border-[#e2ece7] dark:border-[#11382c] z-30 px-2 pb-safe">
+    <div class="max-w-md mx-auto grid grid-cols-5 items-center h-16">
+      <button data-nav-mobile="dashboard" onclick="switchView('dashboard')" class="nav-mobile-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+        Início
+      </button>
+
+      <button data-nav-mobile="statement" onclick="switchView('statement')" class="nav-mobile-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+        </svg>
+        Extrato
+      </button>
+
+      <!-- Botão Flutuante Central "+" -->
+      <div class="flex justify-center -mt-7">
+        <button onclick="openTransactionModal()" aria-label="Novo Lançamento" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-money-600 to-money-500 text-white shadow-lg shadow-money-600/40 flex items-center justify-center active:scale-95 transition">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </button>
+      </div>
+
+      <button data-nav-mobile="analytics" onclick="switchView('analytics')" class="nav-mobile-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
+        </svg>
+        Análises
+      </button>
+
+      <button data-nav-mobile="guide" onclick="switchView('guide')" class="nav-mobile-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        Guia
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: NOVO LANÇAMENTO ==================== -->
+  <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="fintech-card w-full max-w-lg rounded-3xl p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 class="font-display font-bold text-lg text-money-950 dark:text-white">Novo Lançamento</h3>
+          <p class="text-xs text-slate-500 dark:text-emerald-200/60">Simule o impacto antes de confirmar.</p>
+        </div>
+        <button onclick="closeTransactionModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-money-900/50 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="transaction-form" class="space-y-4">
+        <div>
+          <label for="tx-desc" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Descrição</label>
+          <input id="tx-desc" type="text" required placeholder="Ex.: Salário, Mercado, Celular 10x..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-amount" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Valor Total (R$)</label>
+            <input id="tx-amount" type="number" step="0.01" min="0.01" required placeholder="0,00" oninput="updateLiveSimulator()" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+          </div>
+
+          <div>
+            <label for="tx-type" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Modalidade</label>
+            <select id="tx-type" onchange="handleTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500">
+              <option value="avista">Gasto à Vista (Pix/Débito)</option>
+              <option value="parcelado">Compra Parcelada (Cartão)</option>
+              <option value="entrada">Entrada / Receita</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="tx-installments-wrap" class="hidden">
+            <label for="tx-installments" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Nº de Parcelas (2x a 48x)</label>
+            <input id="tx-installments" type="number" min="2" max="48" value="6" oninput="updateLiveSimulator()" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+          </div>
+
+          <div>
+            <label for="tx-category" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Categoria</label>
+            <select id="tx-category" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500">
+              <option value="Moradia & Contas">Moradia & Contas</option>
+              <option value="Alimentação">Alimentação</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Compras & Lazer">Compras & Lazer</option>
+              <option value="Estudos & Cursos">Estudos & Cursos</option>
+              <option value="Saúde">Saúde</option>
+              <option value="Salário / Renda Extra">Salário / Renda Extra</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="tx-date" class="block text-xs font-semibold mb-1 text-slate-600 dark:text-emerald-200/80">Data</label>
+            <input id="tx-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500" />
+          </div>
+        </div>
+
+        <!-- Simulador Instantâneo -->
+        <div id="live-simulator" class="rounded-2xl p-4 bg-money-50 dark:bg-money-950/60 border border-money-200 dark:border-money-800/70 text-xs leading-relaxed text-money-900 dark:text-emerald-100">
+          Preencha o valor acima para simular o impacto no seu orçamento mensal antes de confirmar.
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeTransactionModal()" class="flex-1 py-3 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-money-950 dark:hover:bg-money-900 text-slate-700 dark:text-emerald-200 transition">
+            Cancelar
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-xl text-sm font-semibold bg-money-600 hover:bg-money-700 text-white shadow-lg shadow-money-600/25 transition">
+            Confirmar Lançamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR META ==================== -->
+  <div id="modal-goal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="fintech-card w-full max-w-sm rounded-3xl p-6">
+      <h3 class="font-display font-bold text-lg text-money-950 dark:text-white mb-1">Meta de Economia Mensal</h3>
+      <p class="text-xs text-slate-500 dark:text-emerald-200/60 mb-4">Quanto você deseja guardar livre este mês?</p>
+      <input id="goal-input" type="number" min="0" step="10" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] focus:outline-none focus:ring-2 focus:ring-money-500 mb-4" />
+      <div class="flex gap-3">
+        <button onclick="closeGoalModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-money-950 text-slate-700 dark:text-emerald-200">Cancelar</button>
+        <button onclick="saveGoal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-money-600 hover:bg-money-700 text-white">Salvar Meta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAR LIMPEZA ==================== -->
+  <div id="modal-clear" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="fintech-card w-full max-w-sm rounded-3xl p-6">
+      <h3 class="font-display font-bold text-lg text-red-600 dark:text-red-400 mb-1">Limpar todos os dados?</h3>
+      <p class="text-xs text-slate-600 dark:text-emerald-200/70 mb-5">Essa ação removerá todos os lançamentos salvos no seu navegador. Você poderá carregar um exemplo novamente depois.</p>
+      <div class="flex gap-3">
+        <button onclick="closeClearConfirmModal()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-money-950 text-slate-700 dark:text-emerald-200">Cancelar</button>
+        <button onclick="confirmClearAll()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white">Sim, limpar tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTAINER DE TOASTS ==================== -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT DO APLICATIVO ==================== -->
+  <script>
+    const STORAGE_KEY = 'gerencia_de_gastos_mvp_v2';
+
+    // Cores para categorias no Donut Chart
+    const CATEGORY_COLORS = {
+      'Moradia & Contas': '#059669',
+      'Alimentação': '#10b981',
+      'Transporte': '#0d9488',
+      'Compras & Lazer': '#d97706',
+      'Estudos & Cursos': '#0284c7',
+      'Saúde': '#e11d48',
+      'Salário / Renda Extra': '#34d399'
+    };
+
+    const ESSENTIAL_CATEGORIES = ['Moradia & Contas', 'Alimentação', 'Transporte', 'Saúde'];
+
+    // Conteúdo educativo do Guia de Bolso
+    const GUIDE_CONTENT = {
+      parcelas: `
+        <h4 class="font-display font-bold text-base text-money-900 dark:text-money-300">Por que a cultura do "cabe na parcela" endivida tantos brasileiros?</h4>
+        <p>No Brasil, grande parte das famílias convive com o endividamento porque o parcelamento cria uma <strong>ilusão de folga no orçamento</strong>. Uma parcela de R$ 150 parece pequena isoladamente, mas somada a outras cinco compras parceladas, já consome R$ 900 antes mesmo do salário cair na conta.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <div class="p-4 rounded-2xl bg-money-50 dark:bg-money-950/60 border border-money-200/70 dark:border-money-800/60">
+            <strong class="block text-money-800 dark:text-money-300 mb-1">Regra dos 30%</strong>
+            <span class="text-xs">Nunca deixe a soma das parcelas mensais ultrapassar 30% da sua renda líquida. Acima disso, qualquer imprevisto gera atraso e juros rotativos.</span>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50">
+            <strong class="block text-amber-800 dark:text-amber-300 mb-1">Consumo rápido = À vista</strong>
+            <span class="text-xs">Evite parcelar supermercado, delivery, combustível ou lazer. Se o bem acaba no mês, o pagamento também deve acabar no mês.</span>
+          </div>
+        </div>
+      `,
+      regra: `
+        <h4 class="font-display font-bold text-base text-money-900 dark:text-money-300">Método 50-30-20 adaptado à vida real</h4>
+        <p>Uma forma simples de dar destino ao seu dinheiro sem planilhas complicadas é dividir sua renda líquida mensal em três blocos:</p>
+        <ul class="space-y-2 list-disc pl-5">
+          <li><strong>50% Essenciais:</strong> moradia, energia, água, internet, alimentação básica, transporte e saúde.</li>
+          <li><strong>30% Estilo de Vida:</strong> lazer, assinaturas, compras pessoais e parcelas de bens de consumo.</li>
+          <li><strong>20% Futuro e Reserva:</strong> valor separado logo que o dinheiro entra — para reserva de emergência ou quitação antecipada de dívidas.</li>
+        </ul>
+      `,
+      dividas: `
+        <h4 class="font-display font-bold text-base text-money-900 dark:text-money-300">Estratégia Bola de Neve para sair do vermelho</h4>
+        <p>Se suas parcelas já passaram do limite saudável, o primeiro passo é <strong>pausar novos parcelamentos por 60 dias</strong> e aplicar 3 passos:</p>
+        <ol class="space-y-2 list-decimal pl-5">
+          <li><strong>Mapeie tudo:</strong> liste cada dívida com valor total, parcela mensal e taxa de juros.</li>
+          <li><strong>Ataque a menor (ou a de juros mais altos):</strong> direcione qualquer renda extra para quitar a primeira dívida e liberar fôlego imediato no mês.</li>
+          <li><strong>Some o valor liberado:</strong> use a parcela que acabou de quitar para acelerar a próxima dívida, criando uma bola de neve a seu favor.</li>
+        </ol>
+      `
+    };
+
+    // Estado Global
+    let state = {
+      transactions: [],
+      savingsGoal: 500,
+      theme: 'light',
+      privacy: false,
+      currentView: 'dashboard',
+      currentGuideTab: 'parcelas'
+    };
+
+    // ==================== PERSISTÊNCIA ====================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+      }
+      applyTheme();
+      applyPrivacy();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          transactions: state.transactions,
+          savingsGoal: state.savingsGoal,
+          theme: state.theme,
+          privacy: state.privacy
+        }));
+      } catch (err) {
+        console.error('Erro ao salvar localStorage:', err);
+      }
+    }
+
+    // ==================== UTILITÁRIOS ====================
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-money-900 text-white border-money-700',
+        info: 'bg-slate-800 text-white border-slate-700',
+        danger: 'bg-red-700 text-white border-red-600'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 ${colors[type] || colors.success}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    // ==================== CÁLCULOS CENTRAIS ====================
+    function computeMetrics() {
+      let income = 0;
+      let cashExpenses = 0;
+      let monthlyInstallments = 0;
+      let totalDebt = 0;
+      const byCategory = {};
+
+      state.transactions.forEach(tx => {
+        if (tx.type === 'entrada') {
+          income += tx.amount;
+        } else if (tx.type === 'avista') {
+          cashExpenses += tx.amount;
+          byCategory[tx.category] = (byCategory[tx.category] || 0) + tx.amount;
+        } else if (tx.type === 'parcelado') {
+          const slice = tx.amount / tx.installments;
+          monthlyInstallments += slice;
+          totalDebt += tx.amount;
+          byCategory[tx.category] = (byCategory[tx.category] || 0) + slice;
+        }
+      });
+
+      const totalExpenses = cashExpenses + monthlyInstallments;
+      const balance = income - totalExpenses;
+      const savings = balance > 0 ? balance : 0;
+      const savingsRate = income > 0 ? (savings / income) * 100 : 0;
+      const installmentRatio = income > 0 ? (monthlyInstallments / income) * 100 : (monthlyInstallments > 0 ? 100 : 0);
+
+      return {
+        income,
+        cashExpenses,
+        monthlyInstallments,
+        totalExpenses,
+        totalDebt,
+        balance,
+        savings,
+        savingsRate,
+        installmentRatio,
+        byCategory
+      };
+    }
+
+    // ==================== NAVEGAÇÃO & TEMA ====================
+    function switchView(viewName) {
+      state.currentView = viewName;
+      const titles = {
+        dashboard: 'Visão Geral',
+        statement: 'Lançamentos & Extrato',
+        analytics: 'Análises & Projeções',
+        guide: 'Guia Antidívidas'
+      };
+      document.getElementById('header-title').textContent = titles[viewName] || 'Gerência de Gastos';
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      // Atualiza estilos dos botões desktop
+      document.querySelectorAll('.nav-desktop-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = `nav-desktop-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition ${
+          active
+            ? 'bg-money-100/90 dark:bg-money-900/60 text-money-800 dark:text-money-300 font-semibold'
+            : 'text-slate-600 dark:text-emerald-100/70 hover:bg-slate-100 dark:hover:bg-money-950/60'
+        }`;
+      });
+
+      // Atualiza estilos dos botões mobile
+      document.querySelectorAll('.nav-mobile-btn').forEach(btn => {
+        const active = btn.dataset.navMobile === viewName;
+        btn.className = `nav-mobile-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+          active ? 'text-money-600 dark:text-money-400' : 'text-slate-400 dark:text-emerald-200/50'
+        }`;
+      });
+
+      if (viewName === 'analytics') renderAnalytics();
+      if (viewName === 'statement') renderStatement();
+      if (viewName === 'guide') {
+        switchGuideTab(state.currentGuideTab);
+        evaluateTrafficLight();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    }
+
+    function togglePrivacy() {
+      state.privacy = !state.privacy;
+      applyPrivacy();
+      saveState();
+    }
+
+    function applyPrivacy() {
+      document.body.classList.toggle('privacy-blur', state.privacy);
+      document.getElementById('icon-eye-open').classList.toggle('hidden', state.privacy);
+      document.getElementById('icon-eye-closed').classList.toggle('hidden', !state.privacy);
+    }
+
+    // ==================== RENDERIZAÇÃO: DASHBOARD ====================
+    function renderDashboard() {
+      const m = computeMetrics();
+
+      // Hero Card
+      document.getElementById('hero-balance').textContent = formatBRL(m.balance);
+      const heroMsg = document.getElementById('hero-status-msg');
+      if (state.transactions.length === 0) {
+        heroMsg.textContent = 'Adicione sua renda e despesas ou clique em "Carregar Exemplo" para testar.';
+      } else if (m.balance >= 0) {
+        heroMsg.textContent = `Você está no azul! Sobram ${formatBRL(m.balance)} livres neste mês.`;
+      } else {
+        heroMsg.textContent = `Atenção: seus gastos ultrapassam sua renda em ${formatBRL(Math.abs(m.balance))}.`;
+      }
+
+      // Meta de Economia
+      document.getElementById('hero-goal-value').textContent = formatBRL(state.savingsGoal);
+      const goalPct = state.savingsGoal > 0 ? Math.min(100, Math.round((m.savings / state.savingsGoal) * 100)) : 0;
+      document.getElementById('hero-goal-percent').textContent = `${goalPct}% atingido`;
+      document.getElementById('hero-goal-bar').style.width = `${goalPct}%`;
+
+      // Grid de 4 Métricas
+      document.getElementById('metric-income').textContent = formatBRL(m.income);
+      document.getElementById('metric-expenses').textContent = formatBRL(m.totalExpenses);
+      document.getElementById('metric-expenses-detail').textContent = `${formatBRL(m.cashExpenses)} à vista • ${formatBRL(m.monthlyInstallments)} parcelas`;
+      document.getElementById('metric-savings').textContent = formatBRL(m.savings);
+      document.getElementById('metric-savings-rate').textContent = `${m.savingsRate.toFixed(1)}% da renda economizada`;
+      document.getElementById('metric-debt').textContent = formatBRL(m.totalDebt);
+
+      // Termômetro do Parcelamento
+      const pctClamped = Math.min(100, m.installmentRatio);
+      const bar = document.getElementById('thermo-bar');
+      const badge = document.getElementById('thermo-badge');
+      const diag = document.getElementById('thermo-diagnosis');
+      const pctEl = document.getElementById('thermo-percent');
+
+      bar.style.width = `${pctClamped}%`;
+      pctEl.textContent = `${m.installmentRatio.toFixed(1)}%`;
+
+      if (m.monthlyInstallments === 0) {
+        bar.className = 'h-full bg-money-500 rounded-full transition-all duration-500';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-money-100 text-money-700 dark:bg-money-900/70 dark:text-money-300';
+        badge.textContent = 'Livre de Parcelas';
+        pctEl.className = 'font-display font-extrabold text-2xl text-money-600 dark:text-money-400';
+        diag.textContent = 'Excelente! Nenhuma parcela mensal comprometendo sua renda neste momento.';
+      } else if (m.installmentRatio <= 30) {
+        bar.className = 'h-full bg-money-500 rounded-full transition-all duration-500';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-money-100 text-money-700 dark:bg-money-900/70 dark:text-money-300';
+        badge.textContent = 'Saudável';
+        pctEl.className = 'font-display font-extrabold text-2xl text-money-600 dark:text-money-400';
+        diag.textContent = 'Zona segura: suas parcelas cabem no mês dentro do limite recomendado de 30%.';
+      } else if (m.installmentRatio <= 50) {
+        bar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300';
+        badge.textContent = 'Sinal Amarelo';
+        pctEl.className = 'font-display font-extrabold text-2xl text-amber-600 dark:text-amber-400';
+        diag.textContent = 'Atenção: mais de 30% da sua renda está presa em parcelas. Evite novos parcelamentos agora.';
+      } else {
+        bar.className = 'h-full bg-red-600 rounded-full transition-all duration-500';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300';
+        badge.textContent = 'Risco de Superendividamento';
+        pctEl.className = 'font-display font-extrabold text-2xl text-red-600 dark:text-red-400';
+        diag.textContent = 'Alerta crítico: mais da metade da sua renda já nasce comprometida com parcelas!';
+      }
+
+      // Mini Donut no Dashboard
+      renderDonutChart('dashboard-donut-container', m.byCategory, m.totalExpenses, 130);
+
+      // Últimos 4 lançamentos
+      const recentEl = document.getElementById('dashboard-recent-list');
+      if (state.transactions.length === 0) {
+        recentEl.innerHTML = `<li class="text-center py-8 text-xs text-slate-400 dark:text-emerald-200/50">Nenhum lançamento registrado ainda.</li>`;
+      } else {
+        recentEl.innerHTML = state.transactions.slice(0, 4).map(tx => buildTransactionItemHTML(tx, false)).join('');
+      }
+    }
+
+    // ==================== GRÁFICO DE ROSCA (SVG PURO) ====================
+    function renderDonutChart(containerId, byCategory, total, size = 160) {
+      const container = document.getElementById(containerId);
+      const entries = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+
+      if (entries.length === 0 || total <= 0) {
+        container.innerHTML = `<div class="w-full text-center py-8 text-xs text-slate-400 dark:text-emerald-200/50">Sem gastos registrados para exibir no gráfico.</div>`;
+        return;
+      }
+
+      const radius = 40;
+      const circumference = 2 * Math.PI * radius;
+      let offset = 0;
+
+      const circles = entries.map(([cat, val]) => {
+        const pct = val / total;
+        const dash = pct * circumference;
+        const color = CATEGORY_COLORS[cat] || '#10b981';
+        const svgCircle = `<circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="${color}" stroke-width="14" stroke-dasharray="${dash} ${circumference - dash}" stroke-dashoffset="${-offset}" class="transition-all duration-500"><title>${cat}: ${formatBRL(val)} (${(pct*100).toFixed(1)}%)</title></circle>`;
+        offset += dash;
+        return svgCircle;
+      }).join('');
+
+      const legend = entries.map(([cat, val]) => {
+        const pct = ((val / total) * 100).toFixed(1);
+        const color = CATEGORY_COLORS[cat] || '#10b981';
+        return `
+          <div class="flex items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="truncate text-slate-700 dark:text-emerald-100/80">${escapeHTML(cat)}</span>
+            </div>
+            <div class="shrink-0 font-semibold text-slate-800 dark:text-white">
+              <span class="sensitive-value">${formatBRL(val)}</span>
+              <span class="text-[11px] text-slate-400 ml-1">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="relative shrink-0" style="width:${size}px;height:${size}px;">
+          <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+            ${circles}
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span class="text-[10px] text-slate-400 uppercase font-semibold">Total</span>
+            <strong class="sensitive-value text-xs font-display font-bold text-money-950 dark:text-white">${formatBRL(total)}</strong>
+          </div>
+        </div>
+        <div class="flex-1 w-full space-y-2">
+          ${legend}
+        </div>
+      `;
+    }
+
+    // ==================== RENDERIZAÇÃO: EXTRATO ====================
+    function buildTransactionItemHTML(tx, showDelete = true) {
+      const isParcelado = tx.type === 'parcelado';
+      const monthly = isParcelado ? tx.amount / tx.installments : tx.amount;
+      const badgeStyles = {
+        entrada: 'bg-money-100 text-money-800 dark:bg-money-900/70 dark:text-money-300',
+        avista: 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
+        parcelado: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+      };
+      const label = tx.type === 'entrada' ? 'Entrada' : isParcelado ? `${tx.installments}x Parcelado` : 'À Vista';
+      const valClass = tx.type === 'entrada' ? 'text-money-600 dark:text-money-400' : 'text-red-600 dark:text-red-400';
+      const sign = tx.type === 'entrada' ? '+' : '-';
+
+      return `
+        <li class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#04130f]/80 border border-[#e2ece7] dark:border-[#11382c] hover:border-money-400/60 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <strong class="text-sm font-semibold text-slate-800 dark:text-white truncate">${escapeHTML(tx.desc)}</strong>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeStyles[tx.type]}">${label}</span>
+            </div>
+            <div class="text-xs text-slate-500 dark:text-emerald-200/60 mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <span>${escapeHTML(tx.category)}</span>
+              <span>•</span>
+              <span>${tx.date || 'Este mês'}</span>
+              ${isParcelado ? `<span class="sensitive-value">• Total: ${formatBRL(tx.amount)}</span>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <strong class="sensitive-value text-sm font-display font-bold ${valClass}">
+              ${sign} ${formatBRL(monthly)}${isParcelado ? '<span class="text-[10px] font-normal">/mês</span>' : ''}
+            </strong>
+            ${showDelete ? `
+              <button onclick="deleteTransaction(${tx.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 transition" title="Excluir lançamento">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+        </li>
+      `;
+    }
+
+    function renderStatement() {
+      const search = (document.getElementById('search-input').value || '').toLowerCase();
+      const typeFilter = document.getElementById('filter-type').value;
+      const catFilter = document.getElementById('filter-category').value;
+
+      const filtered = state.transactions.filter(tx => {
+        const matchSearch = tx.desc.toLowerCase().includes(search);
+        const matchType = typeFilter === 'todos' || tx.type === typeFilter;
+        const matchCat = catFilter === 'todas' || tx.category === catFilter;
+        return matchSearch && matchType && matchCat;
+      });
+
+      const listEl = document.getElementById('statement-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<li class="text-center py-12 text-sm text-slate-400 dark:text-emerald-200/50">Nenhuma movimentação encontrada para os filtros selecionados.</li>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(tx => buildTransactionItemHTML(tx, true)).join('');
+    }
+
+    // ==================== RENDERIZAÇÃO: ANÁLISES & PROJEÇÕES ====================
+    function renderAnalytics() {
+      const m = computeMetrics();
+      renderDonutChart('analytics-donut-container', m.byCategory, m.totalExpenses, 165);
+
+      // Projeção de Parcelas nos próximos 6 meses
+      const projContainer = document.getElementById('projection-bars');
+      const months = [];
+      const now = new Date();
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+        let monthSum = 0;
+        state.transactions.forEach(tx => {
+          if (tx.type === 'parcelado' && tx.installments > i) {
+            monthSum += tx.amount / tx.installments;
+          }
+        });
+        months.push({ label, sum: monthSum });
+      }
+
+      const maxVal = Math.max(...months.map(x => x.sum), 1);
+      if (months.every(x => x.sum === 0)) {
+        projContainer.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 dark:text-emerald-200/50">Nenhuma compra parcelada ativa para projetar nos próximos 6 meses.</div>`;
+      } else {
+        projContainer.innerHTML = months.map(item => {
+          const width = (item.sum / maxVal) * 100;
+          const pctIncome = m.income > 0 ? ((item.sum / m.income) * 100).toFixed(0) : 0;
+          const barColor = pctIncome > 50 ? 'bg-red-500' : pctIncome > 30 ? 'bg-amber-500' : 'bg-money-500';
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold capitalize text-slate-700 dark:text-emerald-100">${item.label}</span>
+                <span class="sensitive-value font-bold text-slate-800 dark:text-white">${formatBRL(item.sum)} ${m.income > 0 ? `<span class="text-slate-400 font-normal">(${pctIncome}% renda)</span>` : ''}</span>
+              </div>
+              <div class="w-full h-3 bg-slate-200/80 dark:bg-emerald-950 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width:${width}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Método 50-30-20
+      let essentials = 0;
+      let lifestyle = 0;
+      state.transactions.forEach(tx => {
+        if (tx.type === 'entrada') return;
+        const val = tx.type === 'parcelado' ? tx.amount / tx.installments : tx.amount;
+        if (ESSENTIAL_CATEGORIES.includes(tx.category)) essentials += val;
+        else lifestyle += val;
+      });
+
+      const pctEss = m.income > 0 ? (essentials / m.income) * 100 : 0;
+      const pctLife = m.income > 0 ? (lifestyle / m.income) * 100 : 0;
+      const pctSav = m.income > 0 ? (m.savings / m.income) * 100 : 0;
+
+      const blocks = [
+        { title: 'Essenciais', ideal: 50, real: pctEss, val: essentials, ok: pctEss <= 55, color: 'bg-money-600' },
+        { title: 'Estilo de Vida', ideal: 30, real: pctLife, val: lifestyle, ok: pctLife <= 32, color: 'bg-amber-500' },
+        { title: 'Economia / Reserva', ideal: 20, real: pctSav, val: m.savings, ok: pctSav >= 18, color: 'bg-teal-500' }
+      ];
+
+      document.getElementById('rule-503020-container').innerHTML = blocks.map(b => `
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c]">
+          <div class="flex items-center justify-between mb-1">
+            <strong class="text-sm font-display text-money-950 dark:text-white">${b.title}</strong>
+            <span class="text-xs font-bold ${b.ok ? 'text-money-600 dark:text-money-400' : 'text-red-600 dark:text-red-400'}">
+              ${b.real.toFixed(1)}% / Ideal ${b.ideal}%
+            </span>
+          </div>
+          <div class="sensitive-value text-xs text-slate-500 dark:text-emerald-200/60 mb-3">${formatBRL(b.val)} neste mês</div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-emerald-950 rounded-full overflow-hidden">
+            <div class="h-full ${b.color} rounded-full transition-all duration-500" style="width:${Math.min(100, b.real)}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== GUIA & SEMÁFORO DA COMPRA ====================
+    function switchGuideTab(tab) {
+      state.currentGuideTab = tab;
+      document.querySelectorAll('.guide-tab-btn').forEach(btn => {
+        const active = btn.dataset.guideTab === tab;
+        btn.className = `guide-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition ${
+          active
+            ? 'bg-money-600 text-white shadow-md shadow-money-600/20'
+            : 'bg-slate-100 dark:bg-[#04130f] text-slate-600 dark:text-emerald-200/70 hover:bg-money-100 dark:hover:bg-money-950'
+        }`;
+      });
+      document.getElementById('guide-tab-content').innerHTML = GUIDE_CONTENT[tab];
+    }
+
+    function evaluateTrafficLight() {
+      const amount = parseFloat(document.getElementById('sem-amount').value);
+      const installments = Math.max(2, parseInt(document.getElementById('sem-installments').value, 10) || 2);
+      const isEssential = document.getElementById('sem-essential').value === 'sim';
+      const hasReserve = document.getElementById('sem-reserve').value === 'sim';
+      const resultEl = document.getElementById('sem-result');
+
+      if (!amount || amount <= 0) {
+        resultEl.className = 'rounded-2xl p-4 bg-slate-50 dark:bg-[#04130f] border border-[#e2ece7] dark:border-[#11382c] text-sm text-slate-600 dark:text-emerald-200/80';
+        resultEl.textContent = 'Preencha o valor da compra desejada acima para receber um veredito instantâneo.';
+        return;
+      }
+
+      const m = computeMetrics();
+      const newSlice = amount / installments;
+      const projectedInstallments = m.monthlyInstallments + newSlice;
+      const projectedRatio = m.income > 0 ? (projectedInstallments / m.income) * 100 : 100;
+
+      if (m.income === 0) {
+        resultEl.className = 'rounded-2xl p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200';
+        resultEl.innerHTML = `<strong>Atenção:</strong> Cadastre primeiro sua renda mensal para avaliarmos o impacto real de <strong>${installments}x de ${formatBRL(newSlice)}</strong> no seu orçamento.`;
+        return;
+      }
+
+      if (projectedRatio > 40 || (!isEssential && projectedRatio > 30)) {
+        resultEl.className = 'rounded-2xl p-4 bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 text-sm text-red-900 dark:text-red-200';
+        resultEl.innerHTML = `
+          <div class="flex items-center gap-2 font-display font-bold text-red-700 dark:text-red-300 mb-1">
+            <span class="w-3 h-3 rounded-full bg-red-600"></span> SINAL VERMELHO — Alerta de Dívida
+          </div>
+          Com essa compra (<strong>${installments}x de ${formatBRL(newSlice)}</strong>), suas parcelas subiriam para <strong>${projectedRatio.toFixed(1)}% da sua renda</strong>. Evite parcelar agora e aguarde quitar compromissos atuais.
+        `;
+      } else if (!hasReserve || !isEssential) {
+        resultEl.className = 'rounded-2xl p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200';
+        resultEl.innerHTML = `
+          <div class="flex items-center gap-2 font-display font-bold text-amber-700 dark:text-amber-300 mb-1">
+            <span class="w-3 h-3 rounded-full bg-amber-500"></span> SINAL AMARELO — Espere 48 horas
+          </div>
+          A parcela (<strong>${formatBRL(newSlice)}/mês</strong>) deixaria seu comprometimento em <strong>${projectedRatio.toFixed(1)}%</strong>, mas como ${!hasReserve ? 'você ainda não tem reserva de emergência' : 'não é um item essencial'}, vale esperar 48h ou juntar para pagar à vista com desconto.
+        `;
+      } else {
+        resultEl.className = 'rounded-2xl p-4 bg-money-50 dark:bg-money-950/60 border border-money-300 dark:border-money-700 text-sm text-money-900 dark:text-money-200';
+        resultEl.innerHTML = `
+          <div class="flex items-center gap-2 font-display font-bold text-money-700 dark:text-money-300 mb-1">
+            <span class="w-3 h-3 rounded-full bg-money-500"></span> SINAL VERDE — Compra Consciente
+          </div>
+          A parcela de <strong>${formatBRL(newSlice)}/mês</strong> mantém suas parcelas em <strong>${projectedRatio.toFixed(1)}%</strong> da renda (dentro do limite seguro de 30%), você tem reserva e o item é essencial.
+        `;
+      }
+    }
+
+    // ==================== MODAIS & FORMULÁRIO ====================
+    function openTransactionModal() {
+      const modal = document.getElementById('modal-transaction');
+      document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateLiveSimulator();
+    }
+
+    function closeTransactionModal() {
+      const modal = document.getElementById('modal-transaction');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleTypeChange() {
+      const type = document.getElementById('tx-type').value;
+      document.getElementById('tx-installments-wrap').classList.toggle('hidden', type !== 'parcelado');
+      if (type === 'entrada') {
+        document.getElementById('tx-category').value = 'Salário / Renda Extra';
+      }
+      updateLiveSimulator();
+    }
+
+    function updateLiveSimulator() {
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const type = document.getElementById('tx-type').value;
+      const installments = Math.max(2, parseInt(document.getElementById('tx-installments').value, 10) || 2);
+      const box = document.getElementById('live-simulator');
+
+      if (!amount || amount <= 0) {
+        box.innerHTML = 'Preencha o valor acima para simular o impacto no seu orçamento mensal antes de confirmar.';
+        return;
+      }
+
+      const m = computeMetrics();
+      if (type === 'entrada') {
+        box.innerHTML = `<strong>Impacto positivo:</strong> sua renda mensal passará para <strong>${formatBRL(m.income + amount)}</strong>.`;
+      } else if (type === 'avista') {
+        box.innerHTML = `<strong>Pagamento à vista:</strong> reduz seu saldo livre para <strong>${formatBRL(m.balance - amount)}</strong>, sem comprometer os meses futuros.`;
+      } else {
+        const slice = amount / installments;
+        const newRatio = m.income > 0 ? (((m.monthlyInstallments + slice) / m.income) * 100).toFixed(1) : '100+';
+        box.innerHTML = `
+          <strong>Simulação de Parcelamento:</strong> serão <strong>${installments}x de ${formatBRL(slice)}</strong> (total de ${formatBRL(amount)}).<br/>
+          Seu comprometimento com parcelas passará de <strong>${m.installmentRatio.toFixed(1)}%</strong> para <strong>${newRatio}%</strong> da renda.
+        `;
+      }
+    }
+
+    document.getElementById('transaction-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const installments = type === 'parcelado' ? Math.max(2, parseInt(document.getElementById('tx-installments').value, 10) || 2) : 1;
+
+      state.transactions.unshift({
+        id: Date.now(),
+        desc: document.getElementById('tx-desc').value.trim(),
+        amount: parseFloat(document.getElementById('tx-amount').value),
+        type,
+        installments,
+        category: document.getElementById('tx-category').value,
+        date: document.getElementById('tx-date').value
+      });
+
+      saveState();
+      e.target.reset();
+      document.getElementById('tx-installments-wrap').classList.add('hidden');
+      closeTransactionModal();
+      renderAll();
+      showToast('Lançamento registrado com sucesso!');
+    });
+
+    function deleteTransaction(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+      showToast('Lançamento removido.', 'info');
+    }
+
+    // Modal Meta
+    function openGoalModal() {
+      document.getElementById('goal-input').value = state.savingsGoal;
+      const modal = document.getElementById('modal-goal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeGoalModal() {
+      document.getElementById('modal-goal').classList.add('hidden');
+      document.getElementById('modal-goal').classList.remove('flex');
+    }
+    function saveGoal() {
+      const val = parseFloat(document.getElementById('goal-input').value);
+      state.savingsGoal = isNaN(val) || val < 0 ? 0 : val;
+      saveState();
+      closeGoalModal();
+      renderDashboard();
+      showToast('Meta de economia atualizada!');
+    }
+
+    // Modal Limpar Tudo
+    function openClearConfirmModal() {
+      const modal = document.getElementById('modal-clear');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeClearConfirmModal() {
+      document.getElementById('modal-clear').classList.add('hidden');
+      document.getElementById('modal-clear').classList.remove('flex');
+    }
+    function confirmClearAll() {
+      state.transactions = [];
+      saveState();
+      closeClearConfirmModal();
+      renderAll();
+      showToast('Todos os lançamentos foram limpos.', 'danger');
+    }
+
+    // ==================== EXEMPLO REALISTA & EXPORTAR CSV ====================
+    function loadDemoData() {
+      const today = new Date().toISOString().split('T')[0];
+      state.transactions = [
+        { id: 101, desc: 'Salário Mensal', amount: 3400, type: 'entrada', installments: 1, category: 'Salário / Renda Extra', date: today },
+        { id: 102, desc: 'Aluguel + Condomínio', amount: 1150, type: 'avista', installments: 1, category: 'Moradia & Contas', date: today },
+        { id: 103, desc: 'Supermercado do Mês', amount: 620, type: 'avista', installments: 1, category: 'Alimentação', date: today },
+        { id: 104, desc: 'Transporte / Combustível', amount: 240, type: 'avista', installments: 1, category: 'Transporte', date: today },
+        { id: 105, desc: 'Notebook para Estudos', amount: 3200, type: 'parcelado', installments: 10, category: 'Estudos & Cursos', date: today },
+        { id: 106, desc: 'Smartphone Novo', amount: 2160, type: 'parcelado', installments: 12, category: 'Compras & Lazer', date: today },
+        { id: 107, desc: 'Tênis + Roupas', amount: 600, type: 'parcelado', installments: 4, category: 'Compras & Lazer', date: today }
+      ];
+      state.savingsGoal = 600;
+      saveState();
+      renderAll();
+      showToast('Exemplo realista carregado!');
+    }
+
+    function exportCSV() {
+      if (state.transactions.length === 0) {
+        showToast('Não há lançamentos para exportar.', 'info');
+        return;
+      }
+      const header = ['Data', 'Descrição', 'Modalidade', 'Categoria', 'Parcelas', 'Valor Total (R$)', 'Valor Mensal (R$)'];
+      const rows = state.transactions.map(t => {
+        const monthly = t.type === 'parcelado' ? (t.amount / t.installments) : t.amount;
+        return [
+          t.date || '',
+          `"${t.desc.replace(/"/g, '""')}"`,
+          t.type,
+          `"${t.category}"`,
+          t.installments,
+          t.amount.toFixed(2).replace('.', ','),
+          monthly.toFixed(2).replace('.', ',')
+        ].join(';');
+      });
+      const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gerencia-de-gastos-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Extrato CSV exportado!');
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    function renderAll() {
+      renderDashboard();
+      if (state.currentView === 'statement') renderStatement();
+      if (state.currentView === 'analytics') renderAnalytics();
+      if (state.currentView === 'guide') evaluateTrafficLight();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      switchView('dashboard');
+      renderAll();
+    });
+  </script>
 </body>
 </html>
