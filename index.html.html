@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerência de Gastos | Controle Mensal & Guia Antidívidas</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div>
+        <h1>Gerência de Gastos <span class="badge">Guia Web</span></h1>
+        <p class="subtitle">Controle mensal inteligente contra a armadilha das pequenas parcelas</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-demo" class="btn btn-outline" type="button">Carregar Exemplo</button>
+        <button id="btn-clear" class="btn btn-ghost" type="button">Limpar Tudo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Painel de Resumo Financeiro -->
+    <section class="summary-grid" aria-label="Resumo financeiro do mês">
+      <article class="card metric-card">
+        <span class="metric-label">Entradas no Mês</span>
+        <strong id="val-income" class="metric-value text-green">R$ 0,00</strong>
+        <small class="metric-hint">Salário, freelas e renda extra</small>
+      </article>
+
+      <article class="card metric-card">
+        <span class="metric-label">Gastos do Mês (À vista + Parcelas)</span>
+        <strong id="val-expenses" class="metric-value text-red">R$ 0,00</strong>
+        <small id="hint-expenses" class="metric-hint">R$ 0,00 à vista | R$ 0,00 em parcelas</small>
+      </article>
+
+      <article class="card metric-card">
+        <span class="metric-label">O que Não Gastei (Saldo Livre)</span>
+        <strong id="val-balance" class="metric-value">R$ 0,00</strong>
+        <small class="metric-hint">Disponível para fechar o mês no azul</small>
+      </article>
+
+      <article class="card metric-card highlight-card">
+        <span class="metric-label">Previsão de Economia no Mês</span>
+        <strong id="val-savings" class="metric-value text-blue">R$ 0,00</strong>
+        <small id="hint-savings" class="metric-hint">Taxa de economia: 0% da renda</small>
+      </article>
+    </section>
+
+    <!-- Termômetro "Cabe no Mês?" -->
+    <section class="card thermometer-card">
+      <div class="thermometer-header">
+        <div>
+          <h2>Termômetro do Parcelamento ("Cabe no Bolso?")</h2>
+          <p id="installment-alert-text" class="muted">
+            Adicione suas entradas e despesas para analisar o peso das parcelas no seu orçamento.
+          </p>
+        </div>
+        <div class="debt-total-box">
+          <span>Dívida Total Parcelada (Acumulada):</span>
+          <strong id="val-total-debt">R$ 0,00</strong>
+        </div>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+        <div id="installment-bar" class="progress-fill" style="width: 0%;"></div>
+      </div>
+      <div class="thermometer-footer">
+        <span id="installment-percent">0% da renda comprometida só com parcelas</span>
+        <span>Limite saudável recomendado: até 30%</span>
+      </div>
+    </section>
+
+    <!-- Área Principal Integrada -->
+    <section class="workspace-grid">
+      <!-- Coluna Esquerda: Novo Lançamento + Simulador -->
+      <div class="left-column">
+        <article class="card">
+          <h2>Novo Lançamento</h2>
+          <form id="transaction-form" class="form-stack">
+            <div class="form-group">
+              <label for="desc">Descrição</label>
+              <input type="text" id="desc" placeholder="Ex.: Salário, Mercado, Celular 10x..." required />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="amount">Valor Total (R$)</label>
+                <input type="number" id="amount" step="0.01" min="0.01" placeholder="0,00" required />
+              </div>
+
+              <div class="form-group">
+                <label for="type">Modalidade</label>
+                <select id="type">
+                  <option value="avista">Gasto à Vista (Pix/Débito)</option>
+                  <option value="parcelado">Compra Parcelada (Cartão)</option>
+                  <option value="entrada">Entrada / Receita</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group" id="installments-group" style="display: none;">
+                <label for="installments">Nº de Parcelas</label>
+                <input type="number" id="installments" min="2" max="48" value="2" />
+              </div>
+
+              <div class="form-group">
+                <label for="category">Categoria</label>
+                <select id="category">
+                  <option value="Essenciais">Moradia & Contas</option>
+                  <option value="Alimentação">Alimentação</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Consumo">Compras & Lazer</option>
+                  <option value="Educação">Estudos & Cursos</option>
+                  <option value="Renda">Salário / Renda Extra</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Simulador Instantâneo antes de confirmar -->
+            <div id="live-simulator" class="simulator-box">
+              Preencha o valor acima para simular o impacto no seu mês antes de lançar.
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Registrar no Controle</button>
+          </form>
+        </article>
+
+        <!-- Guia de Bolso Interativo -->
+        <article class="card guide-card">
+          <h2>Guia de Bolso: Educação Financeira</h2>
+          <div class="guide-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="parcelas" type="button">Armadilha das Parcelas</button>
+            <button class="tab-btn" data-tab="regra" type="button">Método 50-30-20</button>
+            <button class="tab-btn" data-tab="dividas" type="button">Sair do Vermelho</button>
+          </div>
+          <div id="guide-content" class="guide-body"></div>
+        </article>
+      </div>
+
+      <!-- Coluna Direita: Extrato do Mês -->
+      <article class="card statement-card">
+        <div class="statement-header">
+          <h2>Movimentações do Mês</h2>
+          <select id="filter-type" aria-label="Filtrar movimentações">
+            <option value="todos">Todas</option>
+            <option value="entrada">Apenas Entradas</option>
+            <option value="avista">Gastos à Vista</option>
+            <option value="parcelado">Compras Parceladas</option>
+          </select>
+        </div>
+
+        <ul id="transaction-list" class="transaction-list"></ul>
+      </article>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
