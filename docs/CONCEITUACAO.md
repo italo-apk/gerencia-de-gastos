@@ -1,28 +1,9 @@
-# Documentação Inicial e Conceituação — Gerência de Gastos
+1. IDENTIFICAÇÃO DO PROBLEMA SOCIAL, MOTIVAÇÃO E CONCEITUAÇÃO DO PROJETO
 
-## 1. Problema Social Identificado
-No Brasil, altos índices de endividamento e inadimplência atingem grande parte da população. Um dos principais fatores comportamentais por trás desse cenário é a cultura do "comprar agora e pagar depois", baseada na percepção de que, se a parcela mensal "cabe no orçamento", a compra é segura. Sem visualizar a soma acumulada dessas pequenas parcelas ao longo dos meses, o consumidor compromete sua renda futura e entra em ciclos de superendividamento.
+A concepção do projeto "Gerência de Gastos" nasceu da convergência entre duas afinidades construídas ao longo da minha trajetória pessoal e acadêmica: a área de tecnologia — na qual sempre tive facilidade e interesse contínuo de aprendizado desde a infância — e o universo das finanças e da economia, compreendendo dinheiro, juros, fluxo de caixa e a própria economia nacional como um grande sistema composto por engrenagens interdependentes.
 
-## 2. Conceito da Solução
-O **Gerência de Gastos** é uma aplicação web gratuita, rápida e acessível (estilo guia de bolso financeiro) que permite ao usuário controlar entradas, gastos à vista e compras parceladas em um só lugar — sem precisar criar conta, pagar assinatura ou conectar dados bancários.
+A partir da leitura crítica do cenário brasileiro — cultivada pelo acompanhamento de noticiários econômicos e pelo exercício analítico desenvolvido desde a preparação para vestibulares e redações —, ficou evidente uma particularidade estrutural do consumo no Brasil: a cultura do parcelamento. Diferentemente de outros países, onde bens de consumo costumam ser adquiridos à vista ou quitados no cartão de crédito em curtíssimo prazo, no Brasil o custo relativo mais elevado para acessar produtos, aliado a um histórico econômico marcado pela hiperinflação e por patamares ainda altos de inflação e taxa de juros, consolidou o hábito de "comprar agora e pagar em pequenas parcelas mensais".
 
-## 3. Objetivos do Projeto
-- **Visibilidade imediata:** mostrar claramente quanto entrou, quanto saiu à vista, quanto está preso em parcelas e qual é a previsão real de economia do mês.
-- **Prevenção de dívidas antes da compra:** oferecer um simulador instantâneo e um "Semáforo da Compra" para avaliar o impacto de um novo parcelamento antes de passar o cartão.
-- **Educação financeira prática:** integrar orientações diretas (limite de 30% de parcelas, Método 50-30-20 e estratégia Bola de Neve) dentro da própria rotina de controle.
+Esse comportamento gera impactos sociais profundos e frequentes no debate público. Uma grande parcela da população encontra-se endividada — com o salário já comprometido por parcelas antes mesmo do início do mês —, mesmo quando ainda não está formalmente inadimplente. Contudo, diante de juros altos e da ausência de margem financeira, qualquer imprevisto rapidamente empurra essas famílias do endividamento controlado para a inadimplência e o superendividamento.
 
-## 4. Público-Alvo Beneficiado
-- Estudantes universitários e jovens em início de carreira;
-- Trabalhadores assalariados e autônomos que utilizam cartão de crédito no dia a dia;
-- Famílias brasileiras que buscam uma alternativa simples e gratuita a planilhas complexas ou aplicativos pagos.
-
-## 5. Arquitetura e Tecnologias Utilizadas
-- **HTML5 Semântico:** estrutura acessível e organizada em seções modulares.
-- **CSS3 Moderno:** layout responsivo (*mobile-first* com barra de navegação inferior no celular e barra lateral no desktop), variáveis CSS e suporte a Tema Claro/Escuro.
-- **JavaScript (ES6+):** cálculos em tempo real, geração dinâmica de gráficos em **SVG puro** (sem dependência de bibliotecas pesadas), exportação de extrato em **CSV** e persistência de dados no navegador via **`LocalStorage`**.
-- **GitHub & GitHub Pages:** versionamento de código e hospedagem pública gratuita.
-
-## 6. Roadmap (Próximas Evoluções)
-- [ ] Transformar a aplicação em PWA (instalável no celular com uso offline);
-- [ ] Adicionar filtro e histórico comparativo entre meses diferentes;
-- [ ] Criar alertas configuráveis para datas de vencimento de faturas.
+Diante desse diagnóstico, e alinhando o propósito social ao meu interesse técnico em desenvolvimento de aplicações web e Front-end, concebi o "Gerência de Gastos": uma aplicação web gratuita, responsiva e intuitiva, pensada como um guia de bolso financeiro para tornar visíveis as engrenagens do orçamento mensal. O objetivo central é permitir que o usuário visualize de forma imediata suas entradas, gastos à vista, peso real das parcelas acumuladas, saldo livre ("o que não gastou") e previsão de economia, oferecendo alertas preventivos e orientação prática antes que uma nova compra comprometa os meses seguintes.
